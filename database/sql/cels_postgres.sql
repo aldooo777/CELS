@@ -370,7 +370,7 @@ UPDATE campuses SET created_at = NOW(), updated_at = NOW();
 
 -- 11. Akun demo (kata sandi semua akun: password)
 --     Nilai password di bawah adalah hasil enkripsi bcrypt dari kata "password".
-UPDATE campuses SET status = 'uji_coba', trial_ends_at = CURRENT_DATE + 30, email_domain = 'usu.ac.id'
+UPDATE campuses SET status = 'uji_coba', trial_ends_at = CURRENT_DATE + 90, email_domain = 'usu.ac.id'
  WHERE name = 'Universitas Sumatera Utara';
 UPDATE campuses SET status = 'menunggu' WHERE name = 'Universitas Andalas';
 

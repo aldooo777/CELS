@@ -1,0 +1,2 @@
+<span class="badge text-bg-<?php echo e($application->statusColor()); ?>"><?php echo e($application->statusLabel()); ?></span>
+<?php /**PATH D:\CELS\resources\views/partials/application-badge.blade.php ENDPATH**/ ?>

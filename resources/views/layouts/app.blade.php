@@ -27,6 +27,13 @@
             </span>
             <div class="d-flex align-items-center gap-3 ms-auto">
                 @auth
+                    <a href="{{ route('notifications.index') }}" class="position-relative text-white text-decoration-none me-1" aria-label="Notifikasi" title="Notifikasi">
+                        <i class="bi bi-bell fs-5"></i>
+                        @php($unreadNotificationsCount = auth()->user()->unreadNotifications()->count())
+                        @if ($unreadNotificationsCount > 0)
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.6rem">{{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}</span>
+                        @endif
+                    </a>
                     @include('partials.account-menu')
                 @else
                     <a href="{{ route('register') }}"><i class="bi bi-mortarboard me-1"></i>Daftar Mahasiswa</a>
@@ -62,11 +69,19 @@
                             <li class="nav-item"><a class="nav-link @if(request()->routeIs('admin.registrations.*')) active @endif" href="{{ route('admin.registrations.index') }}">Verifikasi Kampus</a></li>
                             <li class="nav-item"><a class="nav-link @if(request()->routeIs('admin.campuses.*')) active @endif" href="{{ route('admin.campuses.index') }}">Kampus &amp; Langganan</a></li>
                             <li class="nav-item"><a class="nav-link @if(request()->routeIs('admin.demo-requests.*')) active @endif" href="{{ route('admin.demo-requests.index') }}">Permintaan Demo</a></li>
-                        @elseif ($u->isAdminKampus() && $u->campus?->isActive())
-                            <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.dashboard')) active @endif" href="{{ route('kampus.dashboard') }}">Dashboard</a></li>
-                            <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.programs.*', 'kampus.applications.*')) active @endif" href="{{ route('kampus.programs.index') }}">Program</a></li>
-                            <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.students.*')) active @endif" href="{{ route('kampus.students.index') }}">Mahasiswa</a></li>
-                            <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><a class="btn btn-cels-cta text-nowrap" href="{{ route('kampus.programs.create') }}"><i class="bi bi-plus-lg"></i> Posting Program</a></li>
+                        @elseif ($u->isAdminKampus() && $u->campus)
+                            @if ($u->campus->isActive())
+                                <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.dashboard')) active @endif" href="{{ route('kampus.dashboard') }}">Dashboard</a></li>
+                                <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.programs.*', 'kampus.applications.*')) active @endif" href="{{ route('kampus.programs.index') }}">Program</a></li>
+                                @if ($u->campus->hasPremiumAccess())
+                                    <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.students.*')) active @endif" href="{{ route('kampus.students.index') }}">Mahasiswa</a></li>
+                                    <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.reports.*')) active @endif" href="{{ route('kampus.reports.index') }}">Rekap &amp; Ekspor</a></li>
+                                @endif
+                            @endif
+                            <li class="nav-item"><a class="nav-link @if(request()->routeIs('kampus.billing.*')) active @endif" href="{{ route('kampus.billing.index') }}">Langganan</a></li>
+                            @if ($u->campus->isActive())
+                                <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><a class="btn btn-cels-cta text-nowrap" href="{{ route('kampus.programs.create') }}"><i class="bi bi-plus-lg"></i> Posting Program</a></li>
+                            @endif
                         @elseif ($u->isMahasiswa() && $u->hasVerifiedEmail())
                             <li class="nav-item"><a class="nav-link @if(request()->routeIs('mahasiswa.dashboard')) active @endif" href="{{ route('mahasiswa.dashboard') }}">Dashboard</a></li>
                             <li class="nav-item"><a class="nav-link @if(request()->routeIs('mahasiswa.programs.*')) active @endif" href="{{ route('mahasiswa.programs.index') }}">Program</a></li>

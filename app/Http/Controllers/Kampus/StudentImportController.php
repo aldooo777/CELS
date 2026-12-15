@@ -9,6 +9,7 @@ use App\Rules\StartsWithLetter;
 use App\Support\SimpleXlsx;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
@@ -19,7 +20,7 @@ use RuntimeException;
 class StudentImportController extends Controller
 {
     private const MAX_ROWS = 1000;
-    private const SESSION_KEY = 'student_import';
+    private const SESSION_KEY = 'student_import_v2';
 
     /** Nama judul kolom yang dikenali (huruf besar/kecil tidak berpengaruh) */
     private const HEADERS = [
@@ -116,6 +117,14 @@ class StudentImportController extends Controller
         $campusId = $request->user()->campus_id;
         $rows = $this->checkRows($records, $campusId);
 
+        // Jangan menyimpan kata sandi mentah di session selama menunggu konfirmasi admin.
+        foreach ($rows as &$row) {
+            if (($row['data']['password'] ?? '') !== '') {
+                $row['data']['password'] = Crypt::encryptString($row['data']['password']);
+            }
+        }
+        unset($row);
+
         $request->session()->put(self::SESSION_KEY, [
             'campus_id' => $campusId,
             'file'      => $file->getClientOriginalName(),
@@ -137,7 +146,14 @@ class StudentImportController extends Controller
 
         // Cek ulang sebelum disimpan (data bisa berubah sejak pratinjau)
         $records = collect($import['rows'])->where('valid', true)
-            ->map(fn ($r) => ['line' => $r['line'], 'data' => $r['data']])->values()->all();
+            ->map(function ($row) {
+                $data = $row['data'];
+                if (($data['password'] ?? '') !== '') {
+                    $data['password'] = Crypt::decryptString($data['password']);
+                }
+
+                return ['line' => $row['line'], 'data' => $data];
+            })->values()->all();
         $rows = collect($this->checkRows($records, $campusId));
         $valid = $rows->where('valid', true);
 

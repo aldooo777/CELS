@@ -7,7 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Email ke mahasiswa setiap status pendaftaran berubah */
+/** Notifikasi dashboard dan email ke mahasiswa setiap status pendaftaran berubah. */
 class ApplicationStatusChanged extends Notification
 {
     use Queueable;
@@ -16,7 +16,20 @@ class ApplicationStatusChanged extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
+    }
+
+    public function toDatabase(object $notifiable): array
+    {
+        $app = $this->application->loadMissing('program.campus');
+
+        return [
+            'title' => 'Status pendaftaran diperbarui',
+            'message' => 'Pendaftaran '.$app->program->title.' kini berstatus '.$app->statusLabel().'.'.($app->admin_note ? ' Catatan: '.$app->admin_note : ''),
+            'url' => route('mahasiswa.applications.show', $app, false),
+            'icon' => 'bi-clipboard-check',
+            'type' => $app->status === \App\Models\Application::STATUS_DISETUJUI ? 'success' : ($app->status === \App\Models\Application::STATUS_DITOLAK ? 'danger' : 'info'),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

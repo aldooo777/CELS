@@ -16,6 +16,7 @@ class DashboardController extends Controller
             'user'         => $user->load('campus'),
             'applications' => $user->applications()->with('program')->latest()->take(5)->get(),
             'newPrograms'  => Program::available()->where('campus_id', $user->campus_id)->latest()->take(4)->get(),
+            'latestNotifications' => $user->notifications()->latest()->take(5)->get(),
         ]);
     }
 }

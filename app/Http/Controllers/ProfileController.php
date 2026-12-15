@@ -62,11 +62,19 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user->avatar_path) {
-            Storage::delete($user->avatar_path);
+        $oldPath = $user->avatar_path;
+        $newPath = $request->file('avatar')->store('avatars');
+
+        if (! $newPath) {
+            return back()->withErrors(['avatar' => 'Foto profil gagal disimpan. Silakan coba kembali.']);
         }
 
-        $user->update(['avatar_path' => $request->file('avatar')->store('avatars')]);
+        $user->update(['avatar_path' => $newPath]);
+
+        // Hapus foto lama hanya setelah path foto baru berhasil tersimpan.
+        if ($oldPath && $oldPath !== $newPath) {
+            Storage::delete($oldPath);
+        }
 
         return redirect()->route('profile.edit')->with('success', 'Foto profil berhasil diperbarui.');
     }

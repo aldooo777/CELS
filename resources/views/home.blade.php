@@ -150,8 +150,10 @@
             ['megaphone', 'Publikasi kesempatan PDLK', 'Publikasikan magang, kerja praktik, KKN, riset, studi independen, dan pertukaran pelajar lengkap dengan kuota, deadline, dan syarat.', false],
             ['mortarboard', 'Pendaftaran mahasiswa gratis', 'Mahasiswa mendaftar dengan email kampus, melihat program kampusnya, dan mendaftar dengan profil yang terisi otomatis.', false],
             ['person-check', 'Seleksi dan status pendaftaran', 'Status Diajukan, Diproses, Disetujui, atau Ditolak terpantau jelas, dengan notifikasi email setiap kali status berubah.', false],
-            ['geo-alt', 'Monitoring kegiatan', 'Logbook mahasiswa selama kegiatan berlangsung, evaluasi berkala, dan pelaporan kendala di lapangan.', true],
-            ['graph-up-arrow', 'Dashboard dan rekap', 'Rekap data mahasiswa PDLK yang siap dipakai untuk pelaporan PDDikti dan penyusunan IKU perguruan tinggi.', true],
+            ['geo-alt', 'Logbook dan monitoring kegiatan', 'Pencatatan kegiatan mahasiswa selama program berlangsung.', true],
+            ['people', 'Pengelolaan data mahasiswa', 'Direktori mahasiswa, verifikasi, dan impor data massal tersedia pada Paket Premium.', false],
+            ['file-earmark-excel', 'Rekap dan ekspor data', 'Rekap data pendaftar dan ekspor Excel tersedia pada Paket Premium.', false],
+            ['graph-up-arrow', 'Dashboard statistik', 'Visualisasi statistik pendaftaran dan seleksi untuk membantu evaluasi program pada Paket Premium.', false],
         ] as [$icon, $title, $text, $soon])
                     <div class="col-md-6 col-lg-4">
                         <div class="card card-cels feature-card p-4 h-100">
@@ -256,37 +258,35 @@
             <div class="row g-4 justify-content-center align-items-stretch">
                 <div class="col-md-6 col-lg-5">
                     <div class="pricing-card">
-                        <h4 class="h5 mb-1">Paket Dasar</h4>
-                        <p class="small text-muted mb-4">Cocok untuk mulai menata program magang dan kerja praktik di
-                            tingkat fakultas / unit.</p>
+                        <h4 class="h5 mb-1">Paket Gratis</h4>
+                        <p class="small text-muted mb-4">Untuk kampus yang ingin mulai mengelola program PDLK tanpa biaya.</p>
                         <div class="my-3 py-3 border-top border-bottom">
-                            <span class="text-muted small d-block">Biaya Berlangganan:</span>
-                            <span class="fs-4 fw-bold text-dark">Hubungi kami</span>
+                            <span class="fs-4 fw-bold text-dark">Rp0</span>
+                            <span class="text-muted small d-block">Selamanya</span>
                         </div>
                         <ul class="list-unstyled my-4 flex-grow-1">
-                            @foreach (['Registrasi & verifikasi akun resmi kampus', 'Publikasi program & seleksi pendaftar', 'Akses gratis tak terbatas untuk seluruh mahasiswa'] as $item)
+                            @foreach (['Maksimal 3 lowongan aktif', 'Pendaftaran dan seleksi mahasiswa', 'Pemeriksaan dokumen pendaftar', 'Akses gratis untuk seluruh mahasiswa'] as $item)
                                 <li class="mb-3 d-flex align-items-center"><i
                                         class="bi bi-check2-circle text-success fs-5 me-2"></i><span>{{ $item }}</span>
                                 </li>
                             @endforeach
                         </ul>
                         <a class="btn btn-outline-dark w-100 py-2 mt-auto fw-semibold"
-                            href="{{ route('home', ['paket' => 'dasar']) }}#kontak"
-                            style="border-color: var(--cels-secondary); color: var(--cels-secondary);">Hubungi kami</a>
+                            href="{{ route('campus-registration.create') }}"
+                            style="border-color: var(--cels-secondary); color: var(--cels-secondary);">Mulai Gratis</a>
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-5">
                     <div class="pricing-card featured">
                         <span class="pricing-badge">Direkomendasikan</span>
                         <h4 class="h5 mb-1">Paket Premium</h4>
-                        <p class="small text-muted mb-4">Solusi terpadu untuk monitoring kegiatan, rekap data, dan
-                            pelaporan IKU.</p>
+                        <p class="small text-muted mb-4">Untuk kampus di wilayah Sumatera yang membutuhkan publikasi dan pengelolaan data pendaftar lebih lengkap.</p>
                         <div class="my-3 py-3 border-top border-bottom">
-                            <span class="text-muted small d-block">Biaya Berlangganan:</span>
-                            <span class="fs-4 fw-bold text-dark">Hubungi kami</span>
+                            <span class="fs-4 fw-bold text-dark">Rp{{ number_format(config('midtrans.plans.semester.amount'), 0, ',', '.') }}</span>
+                            <span class="text-muted small d-block">per semester · Rp{{ number_format(config('midtrans.plans.tahunan.amount'), 0, ',', '.') }} per tahun</span>
                         </div>
                         <ul class="list-unstyled my-4 flex-grow-1">
-                            @foreach (['Seluruh fitur Paket Dasar', 'Monitoring kegiatan mahasiswa & logbook berkala', 'Dashboard rekap data siap lapor PDDikti'] as $item)
+                            @foreach (['Seluruh fitur Paket Gratis', 'Lowongan aktif tanpa batas', 'Direktori, verifikasi, dan impor mahasiswa', 'Rekap data pendaftar dan ekspor Excel', 'Dashboard statistik pendaftaran dan seleksi'] as $item)
                                 <li class="mb-3 d-flex align-items-center"><i
                                         class="bi bi-check2-circle text-success fs-5 me-2"></i><span>{{ $item }}</span>
                                 </li>
@@ -298,8 +298,7 @@
                 </div>
             </div>
             <div class="text-center mt-4">
-                <p class="small text-muted mb-0"><i class="bi bi-sliders me-1"></i> Catatan: Harga menyesuaikan jumlah
-                    mahasiswa PDLK dan paket yang dipilih.</p>
+                <p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i> Harga Premium merupakan harga perkenalan. Dashboard statistik, direktori mahasiswa, rekap, dan ekspor data sudah tersedia pada Premium. Logbook dan penilaian berstatus Segera Hadir.</p>
             </div>
         </div>
     </section>

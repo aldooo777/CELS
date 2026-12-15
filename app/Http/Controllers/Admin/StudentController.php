@@ -20,9 +20,9 @@ class StudentController extends Controller
             ->with('campus')
             ->withCount('applications')
             ->when($search, fn ($q) => $q->where(fn ($w) => $w
-                ->where('name', 'ilike', "%{$search}%")
-                ->orWhere('nim', 'ilike', "%{$search}%")
-                ->orWhere('email', 'ilike', "%{$search}%")))
+                ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
+                ->orWhereRaw('LOWER(nim) LIKE ?', ['%'.mb_strtolower($search).'%'])
+                ->orWhereRaw('LOWER(email) LIKE ?', ['%'.mb_strtolower($search).'%'])))
             ->when($campusId, fn ($q) => $q->where('campus_id', $campusId))
             ->when($status === 'terverifikasi', fn ($q) => $q->whereNotNull('email_verified_at'))
             ->when($status === 'belum', fn ($q) => $q->whereNull('email_verified_at'))

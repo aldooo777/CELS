@@ -27,7 +27,7 @@ class ProgramController extends Controller
             ->when($scope === 'bisa', fn ($q) => $q->openTo($user))
             ->when(ctype_digit((string) $scope), fn ($q) => $q->where('campus_id', $scope))
             ->when($type, fn ($q) => $q->where('type', $type))
-            ->when($search, fn ($q) => $q->where('title', 'ilike', "%{$search}%"))
+            ->when($search, fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($search).'%']))
             ->orderBy('deadline')->paginate(12)->withQueryString();
 
         return view('mahasiswa.programs.index', [

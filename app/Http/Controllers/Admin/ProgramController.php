@@ -23,7 +23,7 @@ class ProgramController extends Controller
                 'applications',
                 'applications as approved_count' => fn ($q) => $q->where('status', Application::STATUS_DISETUJUI),
             ])
-            ->when($search, fn ($q) => $q->where('title', 'ilike', "%{$search}%"))
+            ->when($search, fn ($q) => $q->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($search).'%']))
             ->when($campusId, fn ($q) => $q->where('campus_id', $campusId))
             ->when($type, fn ($q) => $q->where('type', $type))
             ->when($status === 'dibuka', fn ($q) => $q->available())

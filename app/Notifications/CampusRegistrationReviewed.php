@@ -16,7 +16,23 @@ class CampusRegistrationReviewed extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
+    }
+
+    public function toDatabase(object $notifiable): array
+    {
+        $reg = $this->registration->loadMissing('campus');
+        $approved = $reg->status === 'disetujui';
+
+        return [
+            'title' => $approved ? 'Pendaftaran kampus disetujui' : 'Pendaftaran kampus ditolak',
+            'message' => $approved
+                ? 'Pendaftaran '.$reg->campus->name.' telah disetujui. Masa uji coba berlaku hingga '.$reg->campus->trial_ends_at?->translatedFormat('d F Y').'.'
+                : 'Pendaftaran '.$reg->campus->name.' ditolak. Alasan: '.($reg->admin_note ?: '-'),
+            'url' => route('login', [], false),
+            'icon' => 'bi-building-check',
+            'type' => $approved ? 'success' : 'danger',
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -33,4 +33,5 @@
         </div></div>
     </div>
 </div>
+@include('partials.recent-notifications', ['items' => $latestNotifications])
 @endsection

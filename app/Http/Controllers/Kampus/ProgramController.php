@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Kampus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Program;
+use App\Models\User;
+use App\Notifications\CelsActivityNotification;
+use Illuminate\Support\Facades\Notification;
 use App\Rules\MeaningfulText;
 use App\Rules\ProgramTitle;
 use Illuminate\Http\Request;
@@ -46,12 +49,19 @@ class ProgramController extends Controller
     {
         $data    = $this->validated($request);
         $publish = $request->input('action') === 'publish';
+        if ($publish && ! $this->canPublish($request)) {
+            return back()->withInput()->withErrors(['limit' => 'Paket Gratis hanya dapat memiliki maksimal 3 lowongan aktif. Tutup salah satu lowongan atau aktifkan Premium.']);
+        }
 
         $program = $request->user()->campus->programs()->create([
             ...$data,
             'created_by'   => $request->user()->id,
             'published_at' => $publish ? now() : null,
         ]);
+
+        if ($publish) {
+            $this->notifyEligibleStudents($program);
+        }
 
         return redirect()->route('kampus.programs.show', $program)->with('success', $publish
             ? 'Program berhasil diposting dan sudah tampil untuk mahasiswa.'
@@ -85,8 +95,30 @@ class ProgramController extends Controller
     {
         $this->authorizeCampus($request, $program);
 
-        $data   = $this->validated($request, $program);
+        $data = $this->validated($request, $program);
+
+        // Kuota tidak boleh diturunkan di bawah jumlah peserta yang sudah disetujui.
+        // Pendaftar yang masih diajukan/diproses/ditolak tidak dihitung sebagai peserta diterima.
+        $approvedCount = $program->approvedCount();
+        if ((int) $data['quota'] < $approvedCount) {
+            return back()->withInput()->withErrors([
+                'quota' => "Kuota tidak boleh lebih kecil dari jumlah mahasiswa yang sudah disetujui ({$approvedCount} orang).",
+            ]);
+        }
+
         $action = $request->input('action');            // publish | draft | null (simpan saja)
+
+        if ($action === 'publish' && ! $program->isPublished() && ! $this->canPublish($request, $program->id)) {
+            return back()->withInput()->withErrors(['limit' => 'Paket Gratis hanya dapat memiliki maksimal 3 lowongan aktif. Tutup salah satu lowongan atau aktifkan Premium.']);
+        }
+
+        // Cegah bypass batas dengan membuka kembali lowongan yang sebelumnya ditutup/kedaluwarsa.
+        $wasActive = $program->isPublished() && $program->is_open && $program->deadline?->endOfDay()->isFuture();
+        $willBeActive = $program->isPublished() && ($data['is_open'] ?? false)
+            && \Illuminate\Support\Carbon::parse($data['deadline'])->endOfDay()->isFuture();
+        if (! $wasActive && $willBeActive && ! $this->canPublish($request, $program->id)) {
+            return back()->withInput()->withErrors(['limit' => 'Paket Gratis hanya dapat memiliki maksimal 3 lowongan aktif. Tutup salah satu lowongan atau aktifkan Premium.']);
+        }
 
         if ($action === 'publish' && ! $program->isPublished()) {
             $data['published_at'] = now();
@@ -97,7 +129,11 @@ class ProgramController extends Controller
             $data['published_at'] = null;
         }
 
+        $wasPublished = $program->isPublished();
         $program->update($data);
+        if (! $wasPublished && $program->isPublished()) {
+            $this->notifyEligibleStudents($program);
+        }
 
         $message = match (true) {
             $action === 'publish' => 'Program berhasil diposting dan sudah tampil untuk mahasiswa.',
@@ -114,7 +150,11 @@ class ProgramController extends Controller
         $this->authorizeCampus($request, $program);
 
         if (! $program->isPublished()) {
+            if (! $this->canPublish($request, $program->id)) {
+                return back()->withErrors(['limit' => 'Paket Gratis hanya dapat memiliki maksimal 3 lowongan aktif. Tutup salah satu lowongan atau aktifkan Premium.']);
+            }
             $program->update(['published_at' => now()]);
+            $this->notifyEligibleStudents($program);
         }
 
         return redirect()->route('kampus.programs.show', $program)->with('success', 'Program berhasil diposting dan sudah tampil untuk mahasiswa.');
@@ -134,6 +174,32 @@ class ProgramController extends Controller
         $program->delete();
 
         return redirect()->route('kampus.programs.index')->with('success', 'Program dihapus.');
+    }
+
+
+
+    /** Kirim informasi program baru hanya kepada mahasiswa yang memenuhi sasaran program. */
+    private function notifyEligibleStudents(Program $program): void
+    {
+        $students = User::query()
+            ->where('role', User::ROLE_MAHASISWA)
+            ->whereNotNull('email_verified_at')
+            ->when($program->audience !== 'semua', fn ($query) => $query->where('campus_id', $program->campus_id))
+            ->get();
+
+        Notification::send($students, new CelsActivityNotification(
+            'Program baru tersedia',
+            'Program '.$program->title.' dari '.$program->campus->name.' telah dipublikasikan.',
+            route('mahasiswa.programs.show', $program, false),
+            'bi-megaphone',
+            'info',
+        ));
+    }
+
+    /** Maksimal tiga lowongan yang sudah terbit, dibuka, dan belum melewati deadline. */
+    private function canPublish(Request $request, ?int $exceptProgramId = null): bool
+    {
+        return $request->user()->campus->canPublishMorePrograms($exceptProgramId);
     }
 
     private function validated(Request $request, ?Program $program = null): array

@@ -10,6 +10,8 @@ use App\Rules\StartsWithLetter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -57,7 +59,14 @@ class CampusRegistrationController extends Controller
             ], ['campus_id.exists' => 'Kampus ini sudah terdaftar atau sedang diverifikasi.']);
         }
 
-        $user = DB::transaction(function () use ($request, $data) {
+        $documentPath = $request->file('document')->store('campus-documents');
+
+        if (! $documentPath) {
+            return back()->withInput()->withErrors(['document' => 'Dokumen gagal diunggah. Silakan coba kembali.']);
+        }
+
+        try {
+            $user = DB::transaction(function () use ($request, $data, $documentPath) {
             // 1. Tentukan kampus (dari daftar PTN/PTS atau kampus baru)
             if ($data['campus_id'] === 'lainnya') {
                 $campus = Campus::create([
@@ -91,12 +100,16 @@ class CampusRegistrationController extends Controller
                 'pic_position'      => $data['pic_position'],
                 'pic_phone'         => $data['pic_phone'],
                 'institution_email' => $data['institution_email'],
-                'document_path'     => $request->file('document')->store('campus-documents'),
+                'document_path'     => $documentPath,
                 'status'            => 'menunggu',
             ]);
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (Throwable $e) {
+            Storage::delete($documentPath);
+            throw $e;
+        }
 
         Auth::login($user);
 

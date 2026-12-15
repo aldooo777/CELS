@@ -16,7 +16,7 @@ class CampusController extends Controller
         $search = $request->query('q');
 
         $campuses = Campus::withCount(['programs', 'students'])
-            ->when($status === 'bergabung', fn ($q) => $q->whereIn('status', ['uji_coba', 'berlangganan', 'nonaktif']))
+            ->when($status === 'bergabung', fn ($q) => $q->whereIn('status', ['uji_coba', 'berlangganan', 'gratis', 'nonaktif']))
             ->when($status !== 'bergabung' && $status !== 'semua', fn ($q) => $q->where('status', $status))
             ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->orderBy('name')->paginate(20)->withQueryString();
@@ -27,12 +27,14 @@ class CampusController extends Controller
     public function updateSubscription(Request $request, Campus $campus)
     {
         $data = $request->validate([
-            'status'               => ['required', Rule::in(['uji_coba', 'berlangganan', 'nonaktif'])],
+            'status'               => ['required', Rule::in(['uji_coba', 'berlangganan', 'gratis', 'nonaktif'])],
             'trial_ends_at'        => ['nullable', 'date'],
             'subscription_ends_at' => ['nullable', 'date'],
+            'subscription_plan' => ['required', Rule::in(['gratis', 'premium'])],
         ]);
 
         $campus->update($data);
+        if ($data['status'] === 'berlangganan') { $campus->update(['subscription_plan' => 'premium']); }
 
         return back()->with('success', 'Status '.$campus->name.' diperbarui menjadi '.$campus->statusLabel().'.');
     }

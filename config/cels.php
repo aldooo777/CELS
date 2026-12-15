@@ -8,13 +8,13 @@
 return [
     'name'     => 'CELS',
     'longname' => 'Campus External Learning System',
-    'tagline'  => 'Connecting Campus to the World',
+    'tagline'  => 'Menghubungkan Kampus di Sumatera',
 
     'contact' => [
         'email'    => env('CELS_CONTACT_EMAIL', 'kerjasama@cels.ac.id'),
         'whatsapp' => env('CELS_CONTACT_WA', '+62 811-2345-6789'),
         'hours'    => 'Senin - Jumat, 08.00 - 17.00 WIB',
-        'address'  => 'Gedung Pusat Riset Teknologi & Pembelajaran Tinggi, Lantai 4, Jakarta Pusat, Indonesia',
+        'address'  => env('CELS_CONTACT_ADDRESS', 'Layanan digital untuk perguruan tinggi mitra di Pulau Sumatera'),
         'instagram'=> 'https://instagram.com',
         'linkedin' => 'https://linkedin.com',
     ],

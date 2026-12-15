@@ -2,9 +2,12 @@
 @section('title', 'Program')
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="mb-0">Program PDLK</h3>
+    <div><h3 class="mb-0">Program PDLK</h3><small class="text-muted">Paket {{ auth()->user()->campus->effectivePlanLabel() }} · {{ auth()->user()->campus->hasPremiumAccess() ? 'Lowongan tanpa batas' : auth()->user()->campus->activePublishedProgramCount().'/3 lowongan aktif digunakan' }}</small></div>
     <a href="{{ route('kampus.programs.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Posting Program</a>
 </div>
+@if (!auth()->user()->campus->hasPremiumAccess() && auth()->user()->campus->activePublishedProgramCount() >= 3)
+<div class="alert alert-warning">Batas 3 lowongan aktif pada Paket Gratis sudah tercapai. Tutup salah satu lowongan atau hubungi tim CELS untuk beralih ke Premium.</div>
+@endif
 <div class="btn-group mb-3">
     @foreach (['' => 'Semua', 'terbit' => 'Terbit', 'draf' => 'Draf'] as $k => $v)
         <a href="{{ route('kampus.programs.index', array_filter(['posting' => $k])) }}"
